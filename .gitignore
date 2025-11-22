@@ -5,4 +5,5 @@
 /secrets.yaml
 __pycache__
 CLAUDE.local.md
+FEATURE_PLAN_PROMPT.md
 settings.local.json
