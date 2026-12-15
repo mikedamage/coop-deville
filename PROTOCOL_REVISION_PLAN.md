@@ -59,6 +59,7 @@ and wire-compatible *with each other*.
 | D4 | Schema fingerprint | implement now vs defer | **implement now** — cheap guard against silent index mis-map |
 | D5 | Clock-quality config | `has_rtc` bool vs raw `clock_ppm` | **`has_rtc`** preset (≈2 ppm RTC / ≈50 ppm bare), with optional ppm override |
 | D6 | Duplicated `lora_protocol.h` | share vs keep two copies | **keep two**, sync by hand — cross-component sharing is awkward in ESPHome externals |
+| D7 | Proactive time push on the gateway's first poll after its own boot | demand-only (`TIME_REQUEST`) vs push in first poll vs optional per-node | **optional per-node, default off** — only saves one `poll_interval` when gateway and node boot together (e.g. shared power loss); a reboot detected via a newer epoch arrives in the same response as `TIME_REQUEST`, so it gains nothing there. Pushing to all nodes would overwrite a good DS3231, and the spec keeps the gateway unaware of which nodes have an RTC. Push only if the gateway's own clock is valid. Cost: +4 B on one poll per node per gateway boot |
 
 ---
 
@@ -181,7 +182,8 @@ dropped.
   every `time_refresh_interval` (default ~1 h); RTC nodes only on boot/loss.
 - **Gateway**: per-`remote_node` time policy (`time_sync_interval` override /
   on-request). When a node requests (or the interval elapses), set `flags.TIME`
-  + epoch in that node's next poll. Requires gateway `time_id`.
+  + epoch in that node's next poll. Requires gateway `time_id`. Resolve D7
+  (optional time push on the first poll after gateway boot) before coding.
 - **Config**: per-node time policy + remote `has_rtc`/`time_refresh_interval`.
 
 ## Phase 5 — Guard window scaling + RTC requirement
